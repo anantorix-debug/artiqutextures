@@ -48,6 +48,7 @@ import {
 import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
 import { PaymentsPanel } from "@/modules/payments/payments-panel";
 import { ProformaInvoicesPanel } from "./proforma-invoices-panel";
+import { TaxInvoicesPanel } from "./tax-invoices-panel";
 
 export function QuotationDetailClient({ id }: { id: string }) {
   const router = useRouter();
@@ -301,6 +302,8 @@ export function QuotationDetailClient({ id }: { id: string }) {
           />
 
           <ProformaInvoicesPanel quotationId={id} />
+
+          <TaxInvoicesPanel quotation={quotation} />
 
           {(quotation.termsConditions || quotation.notes) && (
             <Card className="shadow-sm">

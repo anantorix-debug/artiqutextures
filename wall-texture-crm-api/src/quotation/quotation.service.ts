@@ -25,6 +25,11 @@ import {
   bankDetailsFromProfile,
   brandCompanyFromProfile,
 } from './templates/pdf-data.util';
+import {
+  customerPdfFields,
+  parseParty,
+  partyToJson,
+} from './templates/party.util';
 import { CompanyProfileService } from '../settings/company-profile.service';
 
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -205,6 +210,8 @@ export class QuotationService {
         grandTotal: totals.grandTotal,
         termsConditions: dto.termsConditions ?? profile.defaultTerms,
         notes: dto.notes ?? (profile.defaultNotes || undefined),
+        billTo: partyToJson(dto.billTo),
+        shipTo: partyToJson(dto.shipTo),
         createdById: userId,
         updatedById: userId,
         items: {
@@ -390,6 +397,8 @@ export class QuotationService {
           ...(reopen ? { status: 'SENT' as const } : {}),
           termsConditions: dto.termsConditions,
           notes: dto.notes,
+          billTo: partyToJson(dto.billTo),
+          shipTo: partyToJson(dto.shipTo),
           version: { increment: 1 },
           updatedById: userId,
           items: {
@@ -468,6 +477,8 @@ export class QuotationService {
         advanceRequired: existing.advanceRequired,
         termsConditions: existing.termsConditions,
         notes: existing.notes,
+        billTo: partyToJson(parseParty(existing.billTo)),
+        shipTo: partyToJson(parseParty(existing.shipTo)),
         rootQuotationId: existing.rootQuotationId ?? existing.id,
         createdById: userId,
         updatedById: userId,
@@ -706,15 +717,7 @@ export class QuotationService {
       validUntil: quotation.validUntil,
       projectName: quotation.projectName,
       version: quotation.version,
-      customerName: quotation.customer.customerName,
-      companyName: quotation.customer.companyName,
-      phone: quotation.customer.phone,
-      email: quotation.customer.email,
-      address: quotation.customer.address,
-      city: quotation.customer.city,
-      state: quotation.customer.state,
-      pinCode: quotation.customer.pinCode,
-      gstNumber: quotation.customer.gstNumber,
+      ...customerPdfFields(quotation),
       items: quotation.items.map((item) => ({
         srNo: item.srNo,
         productName: item.productName,

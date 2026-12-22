@@ -106,6 +106,9 @@ export interface Quotation {
   advanceRequired: string | number;
   termsConditions?: string | null;
   notes?: string | null;
+  /** Bill to / Ship to (site) typed on this quotation; null = use the customer record. */
+  billTo?: PartyAddress | null;
+  shipTo?: PartyAddress | null;
   version: number;
   approvedAt?: string | null;
   rejectedAt?: string | null;
@@ -393,6 +396,34 @@ export interface CompanyProfile {
   bankBranch: string;
   bankUpiId: string;
   proformaPrefix: string;
+  invoicePrefix: string;
+  tftInvoicePrefix: string;
+  hsnCode: string;
+}
+
+/** A Bill to / Ship to address block — shared by quotations and tax invoices. */
+export interface PartyAddress {
+  name: string;
+  attention?: string | null;
+  /** Multi-line: street, area, city - PIN. */
+  address?: string | null;
+  phone?: string | null;
+  gstin?: string | null;
+  state?: string | null;
+}
+
+/** Final invoice: "Tax Invoice" with GST, plain "Invoice" without. Numbered per brand per FY. */
+export interface TaxInvoice {
+  id: string;
+  invoiceNumber: string;
+  quotationId: string;
+  brand: "TFT" | "ARTIQU";
+  financialYear: string;
+  withGst: boolean;
+  invoiceDate: string;
+  totalAmount: string | number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface ProformaInvoice {

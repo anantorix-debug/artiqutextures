@@ -10,6 +10,7 @@ import {
   bankDetailsFromProfile,
   brandCompanyFromProfile,
 } from './templates/pdf-data.util';
+import { customerPdfFields } from './templates/party.util';
 
 const QUOTATION_INCLUDE = {
   customer: true,
@@ -53,7 +54,9 @@ export class ProformaInvoiceService {
       orderBy: { invoiceNumber: 'desc' },
       select: { invoiceNumber: true },
     });
-    const lastSeq = last ? parseInt(last.invoiceNumber.slice(stem.length), 10) : 0;
+    const lastSeq = last
+      ? parseInt(last.invoiceNumber.slice(stem.length), 10)
+      : 0;
     const next = (Number.isFinite(lastSeq) ? lastSeq : 0) + 1;
     return `${stem}${String(next).padStart(4, '0')}`;
   }
@@ -81,15 +84,7 @@ export class ProformaInvoiceService {
       advanceRequired: Number(quotation.advanceRequired),
       projectName: quotation.projectName,
       version: quotation.version,
-      customerName: quotation.customer.customerName,
-      companyName: quotation.customer.companyName,
-      phone: quotation.customer.phone,
-      email: quotation.customer.email,
-      address: quotation.customer.address,
-      city: quotation.customer.city,
-      state: quotation.customer.state,
-      pinCode: quotation.customer.pinCode,
-      gstNumber: quotation.customer.gstNumber,
+      ...customerPdfFields(quotation),
       items: quotation.items.map((item) => ({
         srNo: item.srNo,
         productName: item.productName,

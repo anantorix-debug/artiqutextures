@@ -342,6 +342,12 @@ model Quotation {
   notes           String? @db.Text
   signatureUrl    String? @db.VarChar(500)
 
+  /// Bill to / Ship to (site) blocks typed on this quotation; null = use the customer record.
+  /// Shape: { name, attention?, address?, phone?, gstin?, state? }. Used by the quotation PDF,
+  /// Proforma Invoices and Tax Invoices.
+  billTo Json?
+  shipTo Json?
+
   /// Advance amount the customer must pay to confirm the order (0 = none required).
   advanceRequired Decimal @default(0) @db.Decimal(12, 2)
 
@@ -369,6 +375,7 @@ model Quotation {
   whatsappMessages WhatsAppMessage[]
   payments         ProjectPayment[]
   proformaInvoices ProformaInvoice[]
+  taxInvoices      TaxInvoice[]
 
   @@index([customerId])
   @@index([templateId])
@@ -402,6 +409,38 @@ model ProformaInvoice {
   @@index([quotationId])
   @@index([deletedAt])
   @@map("proforma_invoices")
+}
+
+/// Final invoice (Tally-style layout), generated from a quotation. Headed "Tax Invoice" when
+/// withGst (CGST+SGST, or IGST for another state), plain "Invoice" otherwise. Numbered per
+/// brand per Indian financial year, e.g. TFT001/26-27. Everything printed is frozen in snapshot.
+model TaxInvoice {
+  id            String   @id @default(uuid()) @db.VarChar(36)
+  invoiceNumber String   @unique @db.VarChar(50)
+  quotationId   String   @db.VarChar(36)
+  /// 'TFT' (Time For Texture) or 'ARTIQU' (Artique Surface) — each brand has its own number series.
+  brand         String   @db.VarChar(10)
+  /// Financial year label, e.g. "26-27" (Apr 2026 – Mar 2027).
+  financialYear String   @db.VarChar(5)
+  seq           Int
+  withGst       Boolean  @default(true)
+  invoiceDate   DateTime
+  totalAmount   Decimal  @default(0) @db.Decimal(12, 2)
+  /// Frozen TaxInvoicePdfData (seller, buyer, lines, tax split, totals).
+  snapshot      Json
+
+  createdById String?   @db.VarChar(36)
+  updatedById String?   @db.VarChar(36)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  quotation Quotation @relation(fields: [quotationId], references: [id], onDelete: Restrict)
+
+  @@index([quotationId])
+  @@index([brand, financialYear])
+  @@index([deletedAt])
+  @@map("tax_invoices")
 }
 
 model QuotationItem {

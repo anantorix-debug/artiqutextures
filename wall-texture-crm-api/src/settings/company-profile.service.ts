@@ -43,6 +43,12 @@ export interface CompanyProfile {
   bankUpiId: string;
 
   proformaPrefix: string;
+
+  /** Tax Invoice number prefixes, one series per brand: ART001/26-27, TFT001/26-27. */
+  invoicePrefix: string;
+  tftInvoicePrefix: string;
+  /** Default HSN/SAC printed on every Tax Invoice line (9954 = construction/finishing services). */
+  hsnCode: string;
 }
 
 export const DEFAULT_TERMS = [
@@ -82,7 +88,13 @@ const DEFAULTS: CompanyProfile = {
   bankBranch: '',
   bankUpiId: '',
   proformaPrefix: 'PI',
+  invoicePrefix: 'ART',
+  tftInvoicePrefix: 'TFT',
+  hsnCode: '9954',
 };
+
+const cleanPrefix = (v: string, fallback: string) =>
+  (v || fallback).toUpperCase().replace(/[^A-Z0-9]/g, '') || fallback;
 
 /** Company key/value settings live in the existing `settings` table under the GENERAL category. */
 const CATEGORY = 'GENERAL' as const;
@@ -166,11 +178,18 @@ export class CompanyProfileService {
       bankName: map.get('bankName') ?? '',
       bankBranch: map.get('bankBranch') ?? '',
       bankUpiId: map.get('bankUpiId') ?? '',
-      proformaPrefix: (
-        str('proformaPrefix', DEFAULTS.proformaPrefix) || 'PI'
-      )
+      proformaPrefix: (str('proformaPrefix', DEFAULTS.proformaPrefix) || 'PI')
         .toUpperCase()
         .replace(/[^A-Z0-9]/g, ''),
+      invoicePrefix: cleanPrefix(
+        str('invoicePrefix', DEFAULTS.invoicePrefix),
+        DEFAULTS.invoicePrefix,
+      ),
+      tftInvoicePrefix: cleanPrefix(
+        str('tftInvoicePrefix', DEFAULTS.tftInvoicePrefix),
+        DEFAULTS.tftInvoicePrefix,
+      ),
+      hsnCode: str('hsnCode', DEFAULTS.hsnCode),
     };
   }
 
@@ -180,7 +199,11 @@ export class CompanyProfileService {
       entries.map(([key, value]) =>
         this.prisma.setting.upsert({
           where: { category_key: { category: CATEGORY, key } },
-          update: { value: String(value), deletedAt: null, updatedById: userId },
+          update: {
+            value: String(value),
+            deletedAt: null,
+            updatedById: userId,
+          },
           create: {
             category: CATEGORY,
             key,

@@ -8,7 +8,15 @@ import { AlertTriangle, Loader2 } from "lucide-react";
  * Used instead of <iframe>/<embed> because mobile browsers don't render inline
  * PDFs reliably — this behaves the same on desktop, tablet and phone.
  */
-export function PdfViewer({ blob, className }: { blob: Blob | undefined; className?: string }) {
+export function PdfViewer({
+  blob,
+  className,
+  loadingLabel = "Rendering quotation…",
+}: {
+  blob: Blob | undefined;
+  className?: string;
+  loadingLabel?: string;
+}) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
@@ -100,7 +108,7 @@ export function PdfViewer({ blob, className }: { blob: Blob | undefined; classNa
     <div ref={containerRef} className={className}>
       {(status === "loading" || status === "idle") && (
         <div className="flex h-64 items-center justify-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> Rendering quotation…
+          <Loader2 className="h-4 w-4 animate-spin" /> {loadingLabel}
         </div>
       )}
       {status === "error" && (

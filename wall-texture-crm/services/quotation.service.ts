@@ -1,6 +1,6 @@
 import { apiClient } from "@/lib/api-client";
 import type { ApiSuccessResponse, PaginationQuery } from "@/types/api";
-import type { PaymentSummary, Quotation, QuotationItem, QuotationRevision, QuotationTemplate } from "@/types/entities";
+import type { PartyAddress, PaymentSummary, Quotation, QuotationItem, QuotationRevision, QuotationTemplate } from "@/types/entities";
 import type { PaymentInput } from "@/services/project.service";
 import type { DiscountType, QuotationStatus, QuotationTemplateCode } from "@/types/enums";
 
@@ -34,6 +34,9 @@ export interface QuotationFormValues {
   advanceRequired?: number;
   termsConditions?: string;
   notes?: string;
+  /** null clears it (→ customer record / same as Bill to). */
+  billTo?: PartyAddress | null;
+  shipTo?: PartyAddress | null;
 }
 
 export const quotationService = {

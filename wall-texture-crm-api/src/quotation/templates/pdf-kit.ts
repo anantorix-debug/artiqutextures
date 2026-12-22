@@ -370,6 +370,13 @@ export function partyBlock(data: QuotationPdfData, theme: PdfTheme): PdfNode {
           data.gstNumber
             ? { text: `GSTIN: ${data.gstNumber}`, fontSize: 9, color: theme.muted }
             : null,
+          ...(data.shipToLines?.length
+            ? [
+                { ...label('Site / Ship to'), margin: [0, 8, 0, 3] },
+                { text: data.shipToLines[0], bold: true, fontSize: 9.5, color: theme.text },
+                ...data.shipToLines.slice(1).map((l) => ({ text: l, fontSize: 9, color: theme.muted })),
+              ]
+            : []),
         ].filter(Boolean),
       },
       { width: 24, text: '' },

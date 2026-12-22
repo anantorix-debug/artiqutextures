@@ -16,6 +16,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { QuotationItemDto } from './quotation-item.dto';
+import { PartyAddressDto } from './party-address.dto';
 
 export class CreateQuotationDto {
   @ApiProperty({ description: 'Customer/Lead this quotation is for' })
@@ -110,4 +111,25 @@ export class CreateQuotationDto {
   @IsOptional()
   @IsString()
   notes?: string;
+
+  @ApiPropertyOptional({
+    type: PartyAddressDto,
+    nullable: true,
+    description:
+      'Bill to for this quotation; omit/null = use the customer record.',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PartyAddressDto)
+  billTo?: PartyAddressDto | null;
+
+  @ApiPropertyOptional({
+    type: PartyAddressDto,
+    nullable: true,
+    description: 'Site / Ship to address; omit/null = same as Bill to.',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PartyAddressDto)
+  shipTo?: PartyAddressDto | null;
 }

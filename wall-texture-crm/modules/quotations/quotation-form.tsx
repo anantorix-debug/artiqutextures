@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { cleanParty, emptyParty, PartyAddressFields, partyFromCustomer, siteFrom } from "@/components/shared/party-address-fields";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
@@ -23,7 +25,7 @@ import { TemplatePicker } from "./template-picker";
 import { useQuotationTemplates } from "@/hooks/use-quotations";
 import { useCompanyProfile } from "@/hooks/use-settings";
 import { formatCurrency, toInputDate } from "@/lib/format";
-import type { Customer, Quotation } from "@/types/entities";
+import type { Customer, PartyAddress, Quotation } from "@/types/entities";
 import { DiscountType, QuotationTemplateCode } from "@/types/enums";
 import type { QuotationFormValues } from "@/services/quotation.service";
 
@@ -106,6 +108,22 @@ export function QuotationForm({
   const { data: templates } = useQuotationTemplates();
   const { data: profile } = useCompanyProfile();
 
+  // Bill to / Ship to (site): off = use the customer record / same as Bill to.
+  const [billToOn, setBillToOn] = useState(!!quotation?.billTo);
+  const [billTo, setBillTo] = useState<PartyAddress>(quotation?.billTo ?? emptyParty());
+  const [shipToOn, setShipToOn] = useState(!!quotation?.shipTo);
+  const [shipTo, setShipTo] = useState<PartyAddress>(quotation?.shipTo ?? emptyParty());
+  const [partyErrors, setPartyErrors] = useState({ billTo: false, shipTo: false });
+
+  function toggleBillTo(on: boolean) {
+    setBillToOn(on);
+    if (on && !billTo.name.trim()) setBillTo(partyFromCustomer(selectedCustomer));
+  }
+  function toggleShipTo(on: boolean) {
+    setShipToOn(on);
+    if (on && !shipTo.name.trim()) setShipTo(siteFrom(billToOn ? billTo : partyFromCustomer(selectedCustomer)));
+  }
+
   const form = useForm<QuotationFormSchema>({
     resolver: zodResolver(schema),
     defaultValues: defaultValues(quotation),
@@ -160,7 +178,12 @@ export function QuotationForm({
   const totals = { subTotal, discountAmount, gstAmount, grandTotal };
 
   function handleSubmit(values: QuotationFormSchema) {
+    const errors = { billTo: billToOn && !billTo.name.trim(), shipTo: shipToOn && !shipTo.name.trim() };
+    setPartyErrors(errors);
+    if (errors.billTo || errors.shipTo) return;
     onSubmit({
+      billTo: billToOn ? cleanParty(billTo) : null,
+      shipTo: shipToOn ? cleanParty(shipTo) : null,
       ...values,
       advanceRequired: values.advanceRequired === undefined || values.advanceRequired === "" ? undefined : Number(values.advanceRequired),
       templateCode: values.templateCode as never,
@@ -258,6 +281,36 @@ export function QuotationForm({
                   </FormItem>
                 )}
               />
+            </div>
+
+            <div className="space-y-3 rounded-lg border p-3">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <Label>Different Bill to</Label>
+                  <p className="text-xs text-muted-foreground">
+                    {billToOn ? "This name/address is printed instead of the customer record." : "Uses the customer’s saved name and address."}
+                  </p>
+                </div>
+                <Switch checked={billToOn} onCheckedChange={(v) => toggleBillTo(!!v)} />
+              </div>
+              {billToOn && (
+                <PartyAddressFields idPrefix="bill-to" value={billTo} onChange={setBillTo} nameError={partyErrors.billTo} />
+              )}
+            </div>
+
+            <div className="space-y-3 rounded-lg border p-3">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <Label>Separate site / Ship to address</Label>
+                  <p className="text-xs text-muted-foreground">
+                    {shipToOn ? "Where the work is done. Its state is the GST place of supply on invoices." : "Same as Bill to."}
+                  </p>
+                </div>
+                <Switch checked={shipToOn} onCheckedChange={(v) => toggleShipTo(!!v)} />
+              </div>
+              {shipToOn && (
+                <PartyAddressFields idPrefix="ship-to" value={shipTo} onChange={setShipTo} nameError={partyErrors.shipTo} />
+              )}
             </div>
           </CardContent>
         </Card>

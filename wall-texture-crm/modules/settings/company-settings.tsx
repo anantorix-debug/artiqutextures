@@ -27,6 +27,15 @@ function Field({ label, hint, children, className }: { label: string; hint?: str
   );
 }
 
+const cleanPrefix = (v: string | undefined, fallback: string) =>
+  (v || fallback).toUpperCase().replace(/[^A-Z0-9]/g, "") || fallback;
+
+/** Current Indian financial year label, e.g. "26-27". */
+function fyLabel(d = new Date()) {
+  const start = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1;
+  return `${String(start % 100).padStart(2, "0")}-${String((start + 1) % 100).padStart(2, "0")}`;
+}
+
 function initials(name: string) {
   const p = name.trim().split(/\s+/).filter(Boolean);
   return (p.length > 1 ? p[0][0] + p[1][0] : name.slice(0, 2)).toUpperCase() || "YC";
@@ -242,6 +251,26 @@ export function CompanySettings() {
           </Field>
           <Field label="UPI ID" hint="Optional.">
             <Input value={values.bankUpiId} onChange={(e) => set("bankUpiId", e.target.value)} />
+          </Field>
+        </CardContent>
+      </Card>
+
+      <Card className="shadow-sm">
+        <CardHeader>
+          <CardTitle className="text-sm font-semibold">Tax invoice</CardTitle>
+          <CardDescription>
+            Each brand has its own number series, restarting every financial year (April). State and PAN come from each brand’s GSTIN.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <Field label={`${values.companyName || "Main brand"} prefix`} hint={`e.g. ${cleanPrefix(values.invoicePrefix, "ART")}001/${fyLabel()}`}>
+            <Input value={values.invoicePrefix} maxLength={8} onChange={(e) => set("invoicePrefix", e.target.value.replace(/[^A-Za-z0-9]/g, ""))} />
+          </Field>
+          <Field label={`${values.tftName || "Time For Texture"} prefix`} hint={`e.g. ${cleanPrefix(values.tftInvoicePrefix, "TFT")}001/${fyLabel()}`}>
+            <Input value={values.tftInvoicePrefix} maxLength={8} onChange={(e) => set("tftInvoicePrefix", e.target.value.replace(/[^A-Za-z0-9]/g, ""))} />
+          </Field>
+          <Field label="HSN/SAC code" hint="Printed on every line. 9954 = works contract / finishing services.">
+            <Input value={values.hsnCode} maxLength={8} inputMode="numeric" onChange={(e) => set("hsnCode", e.target.value.replace(/\D/g, ""))} />
           </Field>
         </CardContent>
       </Card>

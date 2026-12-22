@@ -53,6 +53,8 @@ export interface QuotationPdfData {
   state?: string | null;
   pinCode?: string | null;
   gstNumber?: string | null;
+  /** Site / Ship to block, when the quotation has one different from the customer. */
+  shipToLines?: string[] | null;
 
   items: QuotationPdfItem[];
 
